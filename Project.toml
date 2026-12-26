@@ -3,5 +3,16 @@ uuid = "0b6f3ae5-8c79-40ef-a2d0-29584b5b6dc0"
 version = "0.1.0"
 authors = ["Jose Esparza <joseesparzadc@gmail.com>"]
 
+[deps]
+DearDiary = "bcf306fc-d39d-4f25-b732-26abcc96baf2"
+
 [compat]
+DearDiary = "0.11.4"
+Test = "1"
 julia = "1.10"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
