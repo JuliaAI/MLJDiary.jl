@@ -1,0 +1,82 @@
+"""
+    log_evaluation(logger::Logger, performance_evaluation)::Iteration
+
+Record an MLJ performance evaluation as a new iteration. MLJ calls this at the end of every
+evaluation that has a `logger`, once per candidate model when tuning.
+
+The iteration gets the model's hyperparameters and one metric per measure.
+"""
+function log_evaluation(logger::Logger, performance_evaluation)::Iteration
+    return _with_new_iteration(logger) do iteration
+        _record_parameters(logger, iteration, performance_evaluation.model)
+        return _record_measurements(logger, iteration, performance_evaluation)
+    end
+end
+
+function _with_new_iteration(record::Function, logger::Logger)::Iteration
+    iteration = _open_iteration(logger)
+    try
+        if logger.snapshot
+            snapshot_environment!(_target(logger)..., iteration.id)
+        end
+        record(iteration)
+        _close_iteration(logger, iteration, SUCCEEDED)
+    catch err
+        _close_iteration(logger, iteration, FAILED; error_message=sprint(showerror, err))
+        rethrow()
+    end
+    return get_iteration(_target(logger)..., iteration.id)
+end
+
+function _open_iteration(logger::Logger)::Iteration
+    result = create_iteration(
+        _target(logger)..., logger.experiment_id; parent_iteration_id=logger.iteration_id
+    )
+    result isa Iteration && return result
+    return get_iteration(_created(result, "iteration"))
+end
+
+function _close_iteration(
+    logger::Logger,
+    iteration::Iteration,
+    status;
+    error_message::Union{Nothing,AbstractString}=nothing,
+)::Nothing
+    if isnothing(logger.client)
+        update_iteration(iteration.id, nothing, now(), status; error_message=error_message)
+    else
+        update_iteration(
+            logger.client,
+            iteration.id;
+            status=status,
+            end_date=now(),
+            error_message=error_message,
+        )
+    end
+    return nothing
+end
+
+function _record_parameters(logger::Logger, iteration::Iteration, model::Model)::Nothing
+    iterate_model_parameters(model) do key, value
+        result = create_parameter(_target(logger)..., iteration.id, key, value)
+        return _created(result, "parameter")
+    end
+    return nothing
+end
+
+function _record_measurements(
+    logger::Logger, iteration::Iteration, performance_evaluation
+)::Nothing
+    names = metric_name.(performance_evaluation.measure)
+    _log_metrics(logger, iteration, zip(names, performance_evaluation.measurement))
+    return nothing
+end
+
+function _log_metrics(logger::Logger, iteration::Iteration, pairs; step::Integer=1)::Nothing
+    metrics = Dict{String,Float64}(pairs)
+    result = log_metrics(_target(logger)..., iteration.id, metrics; step=step)
+    if result isa NamedTuple && result.status !== DearDiary.Created
+        error("MLJDiary: could not log metrics ($(nameof(result.status)))")
+    end
+    return nothing
+end
