@@ -1,0 +1,3 @@
+module MLJDiary
+
+end
