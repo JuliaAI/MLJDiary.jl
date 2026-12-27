@@ -21,10 +21,30 @@
         performance.measurement[1]
     @test any(m -> startswith(m.key, "LogLoss(tol"), metrics)
 
+    folds = sort(filter(m -> m.key == "Accuracy per fold", metrics); by=m -> m.step)
+    @test [m.step for m in folds] == 1:3
+    @test [m.value for m in folds] == performance.per_fold[1]
+
     tags = [t.value for t in DearDiary.get_tags(DearDiary.Iteration, iteration.id)]
     @test "model: ConstantClassifier" in tags
     @test "repeats: 1" in tags
     @test any(startswith("resampling: CV"), tags)
+end
+
+@testset "evaluate with a single fold has no per-fold series" begin
+    new_database()
+    logger = MLJDiary.Logger(; snapshot=false)
+    evaluate(
+        ConstantClassifier(),
+        X,
+        y;
+        resampling=Holdout(),
+        measure=Accuracy(),
+        logger=logger,
+        verbosity=0,
+    )
+    iteration = only(DearDiary.get_iterations(logger.experiment_id))
+    @test [m.key for m in DearDiary.get_metrics(iteration.id)] == ["Accuracy"]
 end
 
 @testset "default logger" begin

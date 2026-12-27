@@ -4,8 +4,9 @@
 Record an MLJ performance evaluation as a new iteration. MLJ calls this at the end of every
 evaluation that has a `logger`, once per candidate model when tuning.
 
-The iteration gets the model's hyperparameters, one metric per measure, and tags for the
-model type, the resampling strategy and the repeats.
+The iteration gets the model's hyperparameters, one metric per measure, one metric series
+with the per-fold values when there is more than one fold, and tags for the model type, the
+resampling strategy and the repeats.
 """
 function log_evaluation(logger::Logger, performance_evaluation)::Iteration
     return _with_new_iteration(logger) do iteration
@@ -139,6 +140,14 @@ function _record_measurements(
 )::Nothing
     names = metric_name.(performance_evaluation.measure)
     _log_metrics(logger, iteration, zip(names, performance_evaluation.measurement))
+
+    per_fold = performance_evaluation.per_fold
+    n_folds = maximum(length, per_fold; init=0)
+    n_folds > 1 || return nothing
+    for fold in 1:n_folds
+        values = ("$name per fold" => folds[fold] for (name, folds) in zip(names, per_fold))
+        _log_metrics(logger, iteration, values; step=fold)
+    end
     return nothing
 end
 
