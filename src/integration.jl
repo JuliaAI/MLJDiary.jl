@@ -4,12 +4,14 @@
 Record an MLJ performance evaluation as a new iteration. MLJ calls this at the end of every
 evaluation that has a `logger`, once per candidate model when tuning.
 
-The iteration gets the model's hyperparameters and one metric per measure.
+The iteration gets the model's hyperparameters, one metric per measure, and tags for the
+model type, the resampling strategy and the repeats.
 """
 function log_evaluation(logger::Logger, performance_evaluation)::Iteration
     return _with_new_iteration(logger) do iteration
         _record_parameters(logger, iteration, performance_evaluation.model)
-        return _record_measurements(logger, iteration, performance_evaluation)
+        _record_measurements(logger, iteration, performance_evaluation)
+        return _record_tags(logger, iteration, performance_evaluation)
     end
 end
 
@@ -77,6 +79,19 @@ function _log_metrics(logger::Logger, iteration::Iteration, pairs; step::Integer
     result = log_metrics(_target(logger)..., iteration.id, metrics; step=step)
     if result isa NamedTuple && result.status !== DearDiary.Created
         error("MLJDiary: could not log metrics ($(nameof(result.status)))")
+    end
+    return nothing
+end
+
+function _record_tags(logger::Logger, iteration::Iteration, performance_evaluation)::Nothing
+    tags = [
+        "model: $(name(performance_evaluation.model))",
+        "resampling: $(performance_evaluation.resampling)",
+        "repeats: $(performance_evaluation.repeats)",
+    ]
+    isempty(performance_evaluation.tag) || push!(tags, performance_evaluation.tag)
+    for tag in tags
+        _created(add_tag(_target(logger)..., Iteration, iteration.id, tag), "tag")
     end
     return nothing
 end

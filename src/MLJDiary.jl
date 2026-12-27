@@ -8,6 +8,7 @@ using DearDiary:
     IN_PROGRESS,
     SUCCEEDED,
     FAILED,
+    add_tag,
     create_experiment,
     create_iteration,
     create_parameter,
@@ -18,7 +19,7 @@ using DearDiary:
     log_metrics,
     snapshot_environment!,
     update_iteration
-using MLJBase: Model
+using MLJBase: Model, name
 using MLJModelInterface: flat_params
 
 import MLJBase: log_evaluation

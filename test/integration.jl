@@ -20,4 +20,9 @@
     @test only(m.value for m in metrics if m.key == "Accuracy") ==
         performance.measurement[1]
     @test any(m -> startswith(m.key, "LogLoss(tol"), metrics)
+
+    tags = [t.value for t in DearDiary.get_tags(DearDiary.Iteration, iteration.id)]
+    @test "model: ConstantClassifier" in tags
+    @test "repeats: 1" in tags
+    @test any(startswith("resampling: CV"), tags)
 end
