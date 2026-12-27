@@ -47,6 +47,26 @@ end
     @test [m.key for m in DearDiary.get_metrics(iteration.id)] == ["Accuracy"]
 end
 
+@testset "measures that are not floats" begin
+    new_database()
+    logger = MLJDiary.Logger(; snapshot=false)
+    binary = coerce(y, OrderedFactor)
+    @test_logs (:warn, r"ConfusionMatrix.* is not a number") match_mode = :any evaluate(
+        ConstantClassifier(),
+        X,
+        binary;
+        resampling=CV(; nfolds=3),
+        measures=[TruePositive(), ConfusionMatrix()],
+        logger=logger,
+        verbosity=0,
+    )
+    iteration = only(DearDiary.get_iterations(logger.experiment_id))
+    @test succeeded(iteration)
+    keys_ = unique(m.key for m in DearDiary.get_metrics(iteration.id))
+    @test length(keys_) == 2
+    @test all(startswith("TruePositive"), keys_)
+end
+
 @testset "default logger" begin
     new_database()
     logger = MLJDiary.Logger(; snapshot=false)

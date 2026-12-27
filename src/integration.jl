@@ -151,8 +151,18 @@ function _record_measurements(
     return nothing
 end
 
+# A DearDiary metric is a number, so measures such as `ConfusionMatrix` cannot be stored.
 function _log_metrics(logger::Logger, iteration::Iteration, pairs; step::Integer=1)::Nothing
-    metrics = Dict{String,Float64}(pairs)
+    metrics = Dict{String,Float64}()
+    for (key, value) in pairs
+        if value isa Real
+            metrics[key] = value
+        else
+            message = "MLJDiary: \"$key\" is not a number, so it was not logged."
+            @warn message maxlog = 1 _id = Symbol(key)
+        end
+    end
+    isempty(metrics) && return nothing
     result = log_metrics(_target(logger)..., iteration.id, metrics; step=step)
     if result isa NamedTuple && result.status !== DearDiary.Created
         error("MLJDiary: could not log metrics ($(nameof(result.status)))")
