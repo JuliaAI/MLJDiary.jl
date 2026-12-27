@@ -21,7 +21,8 @@ using DearDiary:
     log_metrics,
     read_resource_data,
     snapshot_environment!,
-    update_iteration
+    update_iteration,
+    with_iteration
 using MLJBase: Model, Machine, machine, name
 using MLJModelInterface: flat_params
 

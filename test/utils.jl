@@ -13,5 +13,6 @@ function new_database()
 end
 
 succeeded(iteration) = iteration.status_id == Integer(DearDiary.SUCCEEDED)
+failed(iteration) = iteration.status_id == Integer(DearDiary.FAILED)
 
 const X, y = make_moons(60)

@@ -19,7 +19,7 @@ experiment are created if they do not exist.
 - `project_name::AbstractString`: The project that holds the experiment.
 - `experiment_name::AbstractString`: The experiment that receives the iterations.
 - `iteration_id::Union{Nothing,AbstractString}`: When set, new iterations become children of
-  this one.
+  this one. [`with_parent`](@ref) sets it for you.
 - `snapshot::Bool`: Whether to store the active Julia environment on each iteration.
 """
 struct Logger

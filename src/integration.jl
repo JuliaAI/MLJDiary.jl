@@ -49,6 +49,32 @@ function load(logger::Logger, iteration::Iteration)::Machine
     return _load_machine(logger, resource.id)
 end
 
+"""
+    with_parent(f, logger::Logger)
+
+Open an iteration, call `f` with a logger that records everything as its children, and
+return what `f` returns. Use it to keep the trials of a tuning run together:
+
+```julia
+MLJDiary.with_parent(logger) do child
+    fit!(machine(TunedModel(model; range=r, logger=child), X, y))
+end
+```
+
+If `f` throws, the parent iteration is marked as failed with the error message. The
+environment is stored once, on the parent.
+"""
+function with_parent(f::Function, logger::Logger)
+    return with_iteration(
+        _target(logger)...,
+        logger.experiment_id;
+        parent_iteration_id=logger.iteration_id,
+        snapshot=logger.snapshot,
+    ) do parent
+        return f(Logger(logger.client, logger.experiment_id, parent.id, false))
+    end
+end
+
 _machine_name(iteration::Iteration)::String = "machine-$(iteration.id).jls"
 
 function _load_machine(logger::Logger, resource_id::AbstractString)::Machine

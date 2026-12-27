@@ -40,6 +40,64 @@ end
     @test length(DearDiary.get_iterations(logger.experiment_id)) == 2
 end
 
+@testset "TunedModel under a parent, $(typeof(acceleration))" for acceleration in
+                                                                  (CPU1(), CPUThreads())
+    new_database()
+    logger = MLJDiary.Logger()
+    model = CountingClassifier()
+    tuned = MLJDiary.with_parent(logger) do child
+        tuned = TunedModel(
+            model;
+            tuning=Grid(; resolution=6),
+            range=range(model, :n; lower=1, upper=6),
+            resampling=CV(; nfolds=3),
+            measure=LogLoss(),
+            acceleration=acceleration,
+            logger=child,
+        )
+        fit!(machine(tuned, X, y); verbosity=0)
+    end
+    @test tuned isa Machine
+
+    iterations = DearDiary.get_iterations(logger.experiment_id)
+    parent = only(filter(i -> isnothing(i.parent_iteration_id), iterations))
+    children = DearDiary.get_child_iterations(parent.id)
+    @test length(children) == 6
+    @test all(succeeded, iterations)
+    @test !isempty(parent.manifest_toml)
+    @test all(i -> isempty(something(i.manifest_toml, "")), children)
+
+    values = [only(DearDiary.get_parameters(child.id)).value for child in children]
+    @test sort(values) == string.(1:6)
+end
+
+@testset "IteratedModel" begin
+    new_database()
+    logger = MLJDiary.Logger(; snapshot=false)
+    iterated = IteratedModel(
+        CountingClassifier();
+        resampling=Holdout(),
+        measure=LogLoss(),
+        controls=[Step(1), NumberLimit(3)],
+        logger=logger,
+    )
+    fit!(machine(iterated, X, y); verbosity=0)
+    iterations = DearDiary.get_iterations(logger.experiment_id)
+    @test length(iterations) == 3
+    @test all(succeeded, iterations)
+end
+
+@testset "a failure under a parent is recorded" begin
+    new_database()
+    logger = MLJDiary.Logger(; snapshot=false)
+    @test_throws "training broke" MLJDiary.with_parent(logger) do child
+        error("training broke")
+    end
+    iteration = only(DearDiary.get_iterations(logger.experiment_id))
+    @test failed(iteration)
+    @test occursin("training broke", iteration.error_message)
+end
+
 @testset "save and load" begin
     new_database()
     logger = MLJDiary.Logger(; snapshot=false)
