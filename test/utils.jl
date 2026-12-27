@@ -1,9 +1,12 @@
 using DearDiary
 using MLJ
+using MLJBase
 using MLJDiary
 using MLJModels: ConstantClassifier
 using StatisticalMeasures
 using Test
+
+include("models.jl")
 
 function new_database()
     return DearDiary.initialize_database(; file_name=joinpath(mktempdir(), "deardiary.db"))

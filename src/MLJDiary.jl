@@ -13,16 +13,19 @@ using DearDiary:
     create_iteration,
     create_parameter,
     create_project,
+    create_resource,
     get_experiments,
     get_iteration,
     get_projects,
+    get_resources,
     log_metrics,
+    read_resource_data,
     snapshot_environment!,
     update_iteration
-using MLJBase: Model, name
+using MLJBase: Model, Machine, machine, name
 using MLJModelInterface: flat_params
 
-import MLJBase: log_evaluation
+import MLJBase: log_evaluation, save
 
 include("types.jl")
 include("service.jl")

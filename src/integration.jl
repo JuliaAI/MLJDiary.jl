@@ -15,6 +15,48 @@ function log_evaluation(logger::Logger, performance_evaluation)::Iteration
     end
 end
 
+"""
+    save(logger::Logger, mach::Machine)::Iteration
+
+Store a trained machine in a new iteration, together with its hyperparameters. Pass
+the returned iteration to [`load`](@ref) to get the machine back.
+"""
+function save(logger::Logger, mach::Machine)::Iteration
+    io = IOBuffer()
+    save(io, mach)
+    bytes = take!(io)
+    model = mach.model
+    return _with_new_iteration(logger) do iteration
+        _record_parameters(logger, iteration, model)
+        return _created(
+            create_resource(
+                _target(logger)..., logger.experiment_id, _machine_name(iteration), bytes
+            ),
+            "resource",
+        )
+    end
+end
+
+"""
+    load(logger::Logger, iteration::Iteration)::Machine
+
+Return the machine stored in `iteration` by [`save`](@ref).
+"""
+function load(logger::Logger, iteration::Iteration)::Machine
+    resources = _get_all(get_resources, logger.client, iteration.experiment_id)
+    resource = _find_by_name(resources, _machine_name(iteration))
+    isnothing(resource) && error("MLJDiary: iteration $(iteration.id) has no saved machine")
+    return _load_machine(logger, resource.id)
+end
+
+_machine_name(iteration::Iteration)::String = "machine-$(iteration.id).jls"
+
+function _load_machine(logger::Logger, resource_id::AbstractString)::Machine
+    bytes = read_resource_data(_target(logger)..., resource_id)
+    isnothing(bytes) && error("MLJDiary: resource $resource_id has no data")
+    return machine(IOBuffer(bytes))
+end
+
 function _with_new_iteration(record::Function, logger::Logger)::Iteration
     iteration = _open_iteration(logger)
     try
