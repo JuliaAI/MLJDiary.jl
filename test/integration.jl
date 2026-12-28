@@ -149,6 +149,10 @@ end
     @test restored.model == mach.model
     @test pdf.(predict(restored, X), y) == pdf.(predict(mach, X), y)
 
+    losses = sort(DearDiary.get_metrics(iteration.id); by=m -> m.step)
+    @test all(m -> m.key == "training loss", losses)
+    @test [m.value for m in losses] == [1, 1 / 2, 1 / 3, 1 / 4]
+
     empty_iteration, _ = DearDiary.create_iteration(logger.experiment_id)
     @test_throws "no saved machine" MLJDiary.load(
         logger, DearDiary.get_iteration(empty_iteration)

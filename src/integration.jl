@@ -19,8 +19,9 @@ end
 """
     save(logger::Logger, mach::Machine; register_as=nothing)::Iteration
 
-Store a trained machine in a new iteration, together with its hyperparameters. Pass
-the returned iteration to [`load`](@ref) to get the machine back.
+Store a trained machine in a new iteration, together with its hyperparameters and, for
+models that report them, its training losses. Pass the returned iteration to [`load`](@ref)
+to get the machine back.
 
 With `register_as="some name"`, the machine also becomes the next version of that model in
 DearDiary's model registry.
@@ -31,9 +32,11 @@ function save(
     io = IOBuffer()
     save(io, mach)
     bytes = take!(io)
+    losses = supports_training_losses(mach.model) ? training_losses(mach) : nothing
     model = mach.model
     return _with_new_iteration(logger) do iteration
         _record_parameters(logger, iteration, model)
+        isnothing(losses) || _record_training_losses(logger, iteration, losses)
         resource_id = _created(
             create_resource(
                 _target(logger)..., logger.experiment_id, _machine_name(iteration), bytes
@@ -160,6 +163,13 @@ function _record_measurements(
     for fold in 1:n_folds
         values = ("$name per fold" => folds[fold] for (name, folds) in zip(names, per_fold))
         _log_metrics(logger, iteration, values; step=fold)
+    end
+    return nothing
+end
+
+function _record_training_losses(logger::Logger, iteration::Iteration, losses)::Nothing
+    for (step, loss) in enumerate(losses)
+        _log_metrics(logger, iteration, ("training loss" => loss,); step=step)
     end
     return nothing
 end

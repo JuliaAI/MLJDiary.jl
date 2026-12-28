@@ -29,8 +29,8 @@ using DearDiary:
     update_iteration,
     with_iteration
 using Distributed: myid, remotecall_fetch
-using MLJBase: Model, Machine, machine, name
-using MLJModelInterface: flat_params
+using MLJBase: Model, Machine, machine, name, training_losses
+using MLJModelInterface: flat_params, supports_training_losses
 
 import MLJBase: log_evaluation, save
 
