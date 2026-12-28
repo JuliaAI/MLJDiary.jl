@@ -17,24 +17,33 @@ function log_evaluation(logger::Logger, performance_evaluation)::Iteration
 end
 
 """
-    save(logger::Logger, mach::Machine)::Iteration
+    save(logger::Logger, mach::Machine; register_as=nothing)::Iteration
 
 Store a trained machine in a new iteration, together with its hyperparameters. Pass
 the returned iteration to [`load`](@ref) to get the machine back.
+
+With `register_as="some name"`, the machine also becomes the next version of that model in
+DearDiary's model registry.
 """
-function save(logger::Logger, mach::Machine)::Iteration
+function save(
+    logger::Logger, mach::Machine; register_as::Union{Nothing,AbstractString}=nothing
+)::Iteration
     io = IOBuffer()
     save(io, mach)
     bytes = take!(io)
     model = mach.model
     return _with_new_iteration(logger) do iteration
         _record_parameters(logger, iteration, model)
-        return _created(
+        resource_id = _created(
             create_resource(
                 _target(logger)..., logger.experiment_id, _machine_name(iteration), bytes
             ),
             "resource",
         )
+        if !isnothing(register_as)
+            _register(logger, register_as, iteration, resource_id)
+        end
+        return nothing
     end
 end
 
