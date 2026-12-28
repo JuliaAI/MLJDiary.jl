@@ -1,0 +1,5 @@
+[deps]
+DearDiary = "bcf306fc-d39d-4f25-b732-26abcc96baf2"
+MLJ = "add582a8-e3ab-11e8-2d5e-e98b27df1bc7"
+MLJDecisionTreeInterface = "c6f25543-311c-4c74-83dc-3ea6d1015661"
+MLJDiary = "0b6f3ae5-8c79-40ef-a2d0-29584b5b6dc0"
