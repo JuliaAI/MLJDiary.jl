@@ -4,4 +4,5 @@ include("utils.jl")
     include("extract.jl")
     include("types.jl")
     include("integration.jl")
+    include("workers.jl")
 end

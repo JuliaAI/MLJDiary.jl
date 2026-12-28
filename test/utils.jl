@@ -1,4 +1,5 @@
 using DearDiary
+using Distributed
 using MLJ
 using MLJBase
 using MLJDiary

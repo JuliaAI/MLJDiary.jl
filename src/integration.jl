@@ -72,7 +72,7 @@ function with_parent(f::Function, logger::Logger)
         parent_iteration_id=logger.iteration_id,
         snapshot=logger.snapshot,
     ) do parent
-        return f(Logger(logger.client, logger.experiment_id, parent.id, false))
+        return f(Logger(logger.client, logger.experiment_id, parent.id, false, logger.pid))
     end
 end
 
@@ -85,18 +85,22 @@ function _load_machine(logger::Logger, resource_id::AbstractString)::Machine
 end
 
 function _with_new_iteration(record::Function, logger::Logger)::Iteration
-    iteration = _open_iteration(logger)
-    try
-        if logger.snapshot
-            snapshot_environment!(_target(logger)..., iteration.id)
+    return _on_owner(logger) do
+        iteration = _open_iteration(logger)
+        try
+            if logger.snapshot
+                snapshot_environment!(_target(logger)..., iteration.id)
+            end
+            record(iteration)
+            _close_iteration(logger, iteration, SUCCEEDED)
+        catch err
+            _close_iteration(
+                logger, iteration, FAILED; error_message=sprint(showerror, err)
+            )
+            rethrow()
         end
-        record(iteration)
-        _close_iteration(logger, iteration, SUCCEEDED)
-    catch err
-        _close_iteration(logger, iteration, FAILED; error_message=sprint(showerror, err))
-        rethrow()
+        return get_iteration(_target(logger)..., iteration.id)
     end
-    return get_iteration(_target(logger)..., iteration.id)
 end
 
 function _open_iteration(logger::Logger)::Iteration

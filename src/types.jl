@@ -27,6 +27,8 @@ struct Logger
     experiment_id::String
     iteration_id::Union{Nothing,String}
     snapshot::Bool
+    # The process that holds the offline database. Workers send their writes to it.
+    pid::Int
 end
 
 function Logger(
@@ -35,7 +37,7 @@ function Logger(
     iteration_id::Union{Nothing,AbstractString}=nothing,
     snapshot::Bool=true,
 )::Logger
-    return Logger(client, experiment_id, iteration_id, snapshot)
+    return Logger(client, experiment_id, iteration_id, snapshot, myid())
 end
 
 function Logger(experiment_id::AbstractString; kwargs...)::Logger

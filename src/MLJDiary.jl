@@ -23,6 +23,7 @@ using DearDiary:
     snapshot_environment!,
     update_iteration,
     with_iteration
+using Distributed: myid, remotecall_fetch
 using MLJBase: Model, Machine, machine, name
 using MLJModelInterface: flat_params
 

@@ -6,12 +6,14 @@ authors = ["Jose Esparza <joseesparzadc@gmail.com>"]
 [deps]
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 DearDiary = "bcf306fc-d39d-4f25-b732-26abcc96baf2"
+Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
 MLJBase = "a7f614a8-145f-11e9-1d2a-a57a1082229d"
 MLJModelInterface = "e80e1ace-859a-464e-9ed9-23947d8ae3ea"
 
 [compat]
 Dates = "1"
 DearDiary = "0.11.4"
+Distributed = "1"
 MLJ = "0.24"
 MLJBase = "1.16"
 MLJModelInterface = "1.12"

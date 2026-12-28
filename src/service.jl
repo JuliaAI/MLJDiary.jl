@@ -69,3 +69,16 @@ function _get_or_create_experiment(
         "experiment",
     )
 end
+
+"""
+    _on_owner(f, logger)
+
+Run `f()` where the logger can write. An offline database is open in a single process, so
+workers started by `CPUProcesses()` hand their writes to it.
+"""
+function _on_owner(f::Function, logger::Logger)
+    if isnothing(logger.client) && myid() != logger.pid
+        return remotecall_fetch(f, logger.pid)
+    end
+    return f()
+end
