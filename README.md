@@ -13,11 +13,11 @@ service to install.
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/JuliaAI/MLJDiary.jl")
+Pkg.add("MLJDiary")
 ```
 
-MLJDiary needs Julia 1.10 or later. The examples below also use `MLJ`, `DearDiary` and
-`MLJDecisionTreeInterface`.
+Or type `]add MLJDiary` in the REPL. MLJDiary needs Julia 1.10 or later. The examples below
+also use `MLJ`, `DearDiary` and `MLJDecisionTreeInterface`.
 
 ## Log an evaluation
 
